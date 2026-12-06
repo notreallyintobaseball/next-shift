@@ -1,0 +1,12 @@
+[tool.black]
+extend-exclude = '''
+/(
+  \.venv
+  | migrations
+)/
+'''
+
+[tool.isort]
+profile = "black"
+skip = [".venv"]
+skip_glob = ["**/migrations/*"]
