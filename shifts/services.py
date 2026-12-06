@@ -1,3 +1,4 @@
+import math
 from datetime import date, datetime, time, timedelta
 
 from django.db import transaction
@@ -45,3 +46,29 @@ def generate_shifts(template, year, start_quarter, quarter_count):
             new_shifts.append(Shift(title=template.name, start=start, end=end))
         cursor += length
     return Shift.objects.bulk_create(new_shifts)
+
+
+def quarter_progress(employee, now=None):
+    """Return how many shifts the employee completed this quarter and their quota.
+
+    The quota is the number of shifts starting in the current quarter divided by the
+    number of employees in the employee's team, rounded up. Returns None when the
+    employee has no team.
+    """
+    if employee is None or employee.team_id is None:
+        return None
+    now = timezone.localtime(now or timezone.now())
+    quarter = (now.month - 1) // 3 + 1
+    period_start, period_end = quarters_period(now.year, quarter, 1)
+    in_quarter = Shift.objects.filter(
+        start__gte=_midnight(period_start), start__lt=_midnight(period_end)
+    )
+    team_size = employee.team.employees.count()
+    required = math.ceil(in_quarter.count() / team_size)
+    completed = in_quarter.filter(assignments__employee=employee, end__lte=now).count()
+    return {
+        "quarter_label": f"Q{quarter} {now.year}",
+        "completed": completed,
+        "required": required,
+        "remaining": max(required - completed, 0),
+    }

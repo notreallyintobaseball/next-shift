@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .models import Employee, Shift, ShiftAssignment, ShiftTemplate, Team
-from .services import generate_shifts
+from .services import generate_shifts, quarter_progress
 from .views import current_week_bounds
 
 
@@ -31,15 +31,18 @@ class HomeViewTests(TestCase):
         )
         week_start, _ = current_week_bounds()
         cls.this_week = Shift.objects.create(
-            title="This week", start=week_start + timedelta(hours=9),
+            title="This week",
+            start=week_start + timedelta(hours=9),
             end=week_start + timedelta(hours=17),
         )
         cls.next_week = Shift.objects.create(
-            title="Next week", start=week_start + timedelta(days=8),
+            title="Next week",
+            start=week_start + timedelta(days=8),
             end=week_start + timedelta(days=8, hours=8),
         )
         cls.other = Shift.objects.create(
-            title="Other team", start=week_start + timedelta(hours=9),
+            title="Other team",
+            start=week_start + timedelta(hours=9),
             end=week_start + timedelta(hours=17),
         )
         ShiftAssignment.objects.create(shift=cls.this_week, employee=cls.mate)
@@ -83,8 +86,12 @@ class GenerateShiftsTests(TestCase):
         )
 
     def post(self, **overrides):
-        data = {"template": self.template.pk, "year": 2025,
-                "start_quarter": 1, "quarter_count": 1}
+        data = {
+            "template": self.template.pk,
+            "year": 2025,
+            "start_quarter": 1,
+            "quarter_count": 1,
+        }
         data.update(overrides)
         return self.client.post(reverse("shifts:shift_generate"), data)
 
@@ -92,7 +99,8 @@ class GenerateShiftsTests(TestCase):
         self.client.login(username="plain", password="pw")
         self.assertRedirects(
             self.client.get(reverse("shifts:shift_generate")),
-            reverse("shifts:home"), fetch_redirect_response=False,
+            reverse("shifts:home"),
+            fetch_redirect_response=False,
         )
         self.post()
         self.assertEqual(Shift.objects.count(), 0)
@@ -221,21 +229,81 @@ class PickShiftTests(TestCase):
         )
         ShiftAssignment.objects.create(shift=self.open_shift, employee=other)
         with self.assertRaises(IntegrityError), transaction.atomic():
-            ShiftAssignment.objects.create(shift=self.open_shift, employee=self.employee)
+            ShiftAssignment.objects.create(
+                shift=self.open_shift, employee=self.employee
+            )
 
 
 class GreetingTests(TestCase):
     def test_greeting_on_both_homes(self):
         User = get_user_model()
         emp = User.objects.create_user(
-            "emp", email="emp@example.com", first_name="Eva", last_name="Lee", password="pw"
+            "emp",
+            email="emp@example.com",
+            first_name="Eva",
+            last_name="Lee",
+            password="pw",
         )
         Employee.objects.create(user=emp)
         mgr = User.objects.create_user("mgr", password="pw")
         mgr.groups.add(Group.objects.get(name="Shift Manager"))
         for username, expected in (
-            ("emp", "Hello, Eva Lee &lt;emp@example.com&gt;~!"),
-            ("mgr", "Hello, mgr~!"),
+            ("emp", "Hello, Eva Lee &lt;emp@example.com&gt;!"),
+            ("mgr", "Hello, mgr!"),
         ):
             self.client.login(username=username, password="pw")
             self.assertContains(self.client.get(reverse("shifts:home")), expected)
+
+
+class QuarterProgressTests(TestCase):
+    def test_completed_and_required(self):
+        User = get_user_model()
+        team = Team.objects.create(name="A")
+        emps = [
+            Employee.objects.create(
+                user=User.objects.create_user(f"u{i}", password="pw"), team=team
+            )
+            for i in range(3)
+        ]
+        Employee.objects.create(
+            user=User.objects.create_user("lone", password="pw"),
+            team=Team.objects.create(name="B"),
+        )
+        now = timezone.make_aware(timezone.datetime(2025, 5, 15, 12))
+        # 7 shifts in Q2 2025: 2 done by u0, 1 upcoming for u0, 1 done by u1.
+        shifts = [
+            Shift.objects.create(
+                title=f"s{i}",
+                start=timezone.make_aware(timezone.datetime(2025, 4, 1 + i * 3)),
+                end=timezone.make_aware(timezone.datetime(2025, 4, 2 + i * 3)),
+            )
+            for i in range(7)
+        ]
+        shifts[5].start = timezone.make_aware(timezone.datetime(2025, 5, 20))
+        shifts[5].end = timezone.make_aware(timezone.datetime(2025, 5, 21))
+        shifts[5].save()
+        Shift.objects.create(  # different quarter, ignored
+            title="q1",
+            start=timezone.make_aware(timezone.datetime(2025, 3, 1)),
+            end=timezone.make_aware(timezone.datetime(2025, 3, 2)),
+        )
+        for shift, emp in ((0, 0), (1, 0), (5, 0), (2, 1)):
+            ShiftAssignment.objects.create(shift=shifts[shift], employee=emps[emp])
+        progress = quarter_progress(emps[0], now=now)
+        self.assertEqual(
+            progress,
+            {"quarter_label": "Q2 2025", "completed": 2, "required": 3, "remaining": 1},
+        )  # ceil(7 / 3) = 3
+
+    def test_no_team_returns_none(self):
+        emp = Employee.objects.create(
+            user=get_user_model().objects.create_user("x", password="pw")
+        )
+        self.assertIsNone(quarter_progress(emp))
+
+    def test_shown_on_employee_home(self):
+        team = Team.objects.create(name="A")
+        user = get_user_model().objects.create_user("emp", password="pw")
+        Employee.objects.create(user=user, team=team)
+        self.client.login(username="emp", password="pw")
+        self.assertContains(self.client.get(reverse("shifts:home")), "progress")

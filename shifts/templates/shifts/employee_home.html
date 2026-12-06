@@ -2,6 +2,17 @@
 {% block title %}Home{% endblock %}
 {% block content %}
 {% include "shifts/_greeting.html" %}
+{% if progress %}
+<div class="card">
+  <h2 class="card-title">{{ progress.quarter_label }} progress</h2>
+  <dl class="details">
+    <dt>Completed</dt><dd>{{ progress.completed }}</dd>
+    <dt>Required</dt><dd>{{ progress.required }}</dd>
+    <dt>Remaining</dt><dd>{{ progress.remaining }}</dd>
+  </dl>
+</div>
+{% endif %}
+
 <h1>Available shifts</h1>
 {% if available_shifts %}
 <table>
