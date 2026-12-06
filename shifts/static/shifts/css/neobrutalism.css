@@ -10,6 +10,26 @@
   --border: 3px solid var(--ink);
   --shadow: 5px 5px 0 var(--ink);
   --shadow-sm: 3px 3px 0 var(--ink);
+  --on-accent: #111;
+  --row-hover: #fff3bf;
+  --focus-bg: #fff9db;
+  --danger-hover: #ff8787;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --ink: #f4f4f5;
+  --paper: #15151a;
+  --card: #23232c;
+  --accent: #8a6d00;
+  --accent-2: #1c6fb5;
+  --danger: #b3261e;
+  --ok: #1f7a3a;
+  --on-accent: #fff;
+  --row-hover: #33301f;
+  --focus-bg: #2f2f3b;
+  --danger-hover: #d14037;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -82,7 +102,7 @@ button, .button, input[type="submit"] {
   font: inherit;
   font-weight: 800;
   text-transform: uppercase;
-  color: var(--ink);
+  color: var(--on-accent);
   background: var(--ok);
   padding: .5rem 1rem;
   border: var(--border);
@@ -114,7 +134,7 @@ input[type="datetime-local"], input[type="date"], select, textarea {
 }
 input:focus, select:focus, textarea:focus {
   outline: none;
-  background: #fff9db;
+  background: var(--focus-bg);
   box-shadow: 5px 5px 0 var(--accent-2);
 }
 form > p > .helptext, .helptext { display: block; font-size: .85rem; margin-top: .25rem; }
@@ -144,7 +164,7 @@ th, td { text-align: left; padding: .6rem .75rem; border-bottom: 2px solid var(-
 th { text-transform: uppercase; font-weight: 900; background: var(--accent-2); border-bottom: var(--border); }
 tr:last-child td { border-bottom: 0; }
 tbody tr:nth-child(even) td, tr:nth-child(odd) td { background: transparent; }
-tr:hover td { background: #fff3bf; }
+tr:hover td { background: var(--row-hover); }
 
 /* Pick / row action links look like small buttons */
 td a[href$="/pick/"] {
@@ -214,4 +234,19 @@ p { max-width: 46rem; }
 /* Link rendered as a button */
 a.button { display: inline-block; text-decoration: none; }
 .button-danger { background: var(--danger); }
-.button-danger:hover { background: #ff8787; }
+.button-danger:hover { background: var(--danger-hover); }
+
+/* Text on flat colored backgrounds uses --on-accent (dark in light mode, white in dark mode). */
+h2, h3, nav, nav strong, th, .errorlist, .messages li, body > ul > li,
+button, .button, input[type="submit"], td a[href$="/pick/"], a:hover,
+nav a:hover, td a[href$="/pick/"]:hover {
+  color: var(--on-accent);
+}
+nav a, .greeting, .card { color: var(--ink); }
+nav a:hover { color: var(--on-accent); }
+
+/* Theme toggle */
+nav .theme-toggle { margin-left: auto; background: var(--accent-2); }
+nav form + .theme-toggle { margin-left: 0; }
+
+input, select, textarea { color: var(--ink); }

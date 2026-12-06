@@ -307,3 +307,16 @@ class QuarterProgressTests(TestCase):
         Employee.objects.create(user=user, team=team)
         self.client.login(username="emp", password="pw")
         self.assertContains(self.client.get(reverse("shifts:home")), "progress")
+
+
+class ThemeToggleTests(TestCase):
+    def test_toggle_and_assets_present_for_anonymous_and_logged_in(self):
+        response = self.client.get(reverse("login"))
+        self.assertContains(response, 'id="theme-toggle"')
+        self.assertContains(response, "shifts/js/theme.js")
+        get_user_model().objects.create_user("u", password="pw")
+        self.client.login(username="u", password="pw")
+        self.assertContains(
+            self.client.get(reverse("shifts:home")), 'id="theme-toggle"'
+        )
+        self.assertEqual(self.client.get("/static/shifts/js/theme.js").status_code, 200)
