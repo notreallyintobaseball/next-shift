@@ -41,7 +41,9 @@ class Shift(models.Model):
 
 
 class ShiftAssignment(models.Model):
-    shift = models.ForeignKey(Shift, on_delete=models.CASCADE, related_name="assignments")
+    shift = models.ForeignKey(
+        Shift, on_delete=models.CASCADE, related_name="assignments"
+    )
     employee = models.ForeignKey(
         Employee, on_delete=models.CASCADE, related_name="assignments"
     )
