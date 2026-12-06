@@ -316,5 +316,7 @@ class ThemeToggleTests(TestCase):
         self.assertContains(response, "shifts/js/theme.js")
         get_user_model().objects.create_user("u", password="pw")
         self.client.login(username="u", password="pw")
-        self.assertContains(self.client.get(reverse("shifts:home")), 'id="theme-toggle"')
+        self.assertContains(
+            self.client.get(reverse("shifts:home")), 'id="theme-toggle"'
+        )
         self.assertEqual(self.client.get("/static/shifts/js/theme.js").status_code, 200)
