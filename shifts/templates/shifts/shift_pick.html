@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Pick shift{% endblock %}
+{% block content %}
+<h1>Pick this shift?</h1>
+<div class="card">
+  <h2 class="card-title">{{ shift.title }}</h2>
+  <dl class="details">
+    <dt>Location</dt><dd>{{ shift.location|default:"Not set" }}</dd>
+    <dt>Start</dt><dd>{{ shift.start|date:"D j M Y, H:i" }}</dd>
+    <dt>End</dt><dd>{{ shift.end|date:"D j M Y, H:i" }}</dd>
+    {% if shift.notes %}<dt>Notes</dt><dd>{{ shift.notes|linebreaksbr }}</dd>{% endif %}
+  </dl>
+  <form method="post" class="actions">
+    {% csrf_token %}
+    <button type="submit">Confirm</button>
+    <a class="button button-danger" href="{% url 'shifts:home' %}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

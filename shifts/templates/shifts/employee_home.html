@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+{% include "shifts/_greeting.html" %}
+<h1>Available shifts</h1>
+{% if available_shifts %}
+<table>
+  <tr><th>Shift</th><th>Location</th><th>Start</th><th>End</th><th></th></tr>
+  {% for shift in available_shifts %}
+  <tr>
+    <td><a href="{% url 'shifts:shift_detail' shift.pk %}">{{ shift.title }}</a></td>
+    <td>{{ shift.location }}</td>
+    <td>{{ shift.start|date:"D j M Y, H:i" }}</td>
+    <td>{{ shift.end|date:"D j M Y, H:i" }}</td>
+    <td><a href="{% url 'shifts:shift_pick' shift.pk %}">pick</a></td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No shifts available for picking.</p>
+{% endif %}
+{% endblock %}

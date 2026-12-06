@@ -1,0 +1,1 @@
+<p class="greeting">Hello, {{ user.get_full_name|default:user.get_username }}{% if user.email %} &lt;{{ user.email }}&gt;{% endif %}!</p>

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Home
+<h2>All shifts by quarter</h2>
+{% for quarter in quarters %}
+<h3>{{ quarter.label }}</h3>
+<table>
+  <tr><th>Shift</th><th>Location</th><th>Start</th><th>End</th><th>Staff</th></tr>
+  {% for shift in quarter.shifts %}
+  <tr>
+    <td><a href="{% url 'shifts:shift_detail' shift.pk %}">{{ shift.title }}</a></td>
+    <td>{{ shift.location }}</td>
+    <td>{{ shift.start|date:"D j M Y, H:i" }}</td>
+    <td>{{ shift.end|date:"D j M Y, H:i" }}</td>
+    <td>{{ shift.assignments.all|length }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% empty %}
+<p>No shifts yet.</p>
+{% endfor %}
+{% endblock %}
+{% block content %}
+{% include "shifts/_greeting.html" %}
+<h1>{% if team %}{{ team.name }}{% else %}Home{% endif %}</h1>
+
+<p><a href="{% url 'shifts:shift_generate' %}"><button type="button">Create shifts</button></a></p>
+
+<h2>Team members</h2>
+{% if team %}
+  {% if team_employees %}
+  <table>
+    <tr><th>Name</th><th>Role</th><th>Phone</th></tr>
+    {% for employee in team_employees %}
+    <tr><td>{{ employee }}</td><td>{{ employee.role }}</td><td>{{ employee.phone }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p>No employees in this team.</p>
+  {% endif %}
+{% else %}
+<p>You are not assigned to a team.</p>
+{% endif %}
+
+<h2>Schedule, {{ week_start|date:"j M" }} to {{ week_end|date:"j M" }}</h2>
+{% if shifts %}
+<table>
+  <tr><th>Shift</th><th>Location</th><th>Start</th><th>End</th><th>Team staff</th></tr>
+  {% for shift in shifts %}
+  <tr>
+    <td><a href="{% url 'shifts:shift_detail' shift.pk %}">{{ shift.title }}</a></td>
+    <td>{{ shift.location }}</td>
+    <td>{{ shift.start|date:"D j M, H:i" }}</td>
+    <td>{{ shift.end|date:"D j M, H:i" }}</td>
+    <td>{% for a in shift.assignments.all %}{% if a.employee.team_id == team.pk %}{{ a.employee }}<br>{% endif %}{% endfor %}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No shifts scheduled this week.</p>
+{% endif %}
+
+<h2>All shifts by quarter</h2>
+{% for quarter in quarters %}
+<h3>{{ quarter.label }}</h3>
+<table>
+  <tr><th>Shift</th><th>Location</th><th>Start</th><th>End</th><th>Staff</th></tr>
+  {% for shift in quarter.shifts %}
+  <tr>
+    <td><a href="{% url 'shifts:shift_detail' shift.pk %}">{{ shift.title }}</a></td>
+    <td>{{ shift.location }}</td>
+    <td>{{ shift.start|date:"D j M Y, H:i" }}</td>
+    <td>{{ shift.end|date:"D j M Y, H:i" }}</td>
+    <td>{{ shift.assignments.all|length }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% empty %}
+<p>No shifts yet.</p>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Create shifts{% endblock %}
+{% block content %}
+<h1>Create shifts</h1>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Create shifts</button>
+  <a href="{% url 'shifts:home' %}">Cancel</a>
+</form>
+{% endblock %}
