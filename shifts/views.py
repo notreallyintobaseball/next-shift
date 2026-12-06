@@ -9,7 +9,7 @@ from django.views.generic import DetailView, FormView, ListView, TemplateView
 
 from .forms import GenerateShiftsForm
 from .models import Employee, Shift, ShiftAssignment
-from .services import generate_shifts
+from .services import generate_shifts, quarter_progress
 
 SHIFT_MANAGER_GROUP = "Shift Manager"
 
@@ -66,6 +66,12 @@ class HomeView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         if not self.is_shift_manager():
             context["available_shifts"] = available_shifts_for()
+            employee = (
+                Employee.objects.filter(user=self.request.user)
+                .select_related("team")
+                .first()
+            )
+            context["progress"] = quarter_progress(employee)
             return context
         employee = Employee.objects.filter(user=self.request.user).select_related("team").first()
         team = employee.team if employee else None

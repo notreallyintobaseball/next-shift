@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .models import Employee, Shift, ShiftAssignment, ShiftTemplate, Team
-from .services import generate_shifts
+from .services import generate_shifts, quarter_progress
 from .views import current_week_bounds
 
 
@@ -234,8 +234,60 @@ class GreetingTests(TestCase):
         mgr = User.objects.create_user("mgr", password="pw")
         mgr.groups.add(Group.objects.get(name="Shift Manager"))
         for username, expected in (
-            ("emp", "Hello, Eva Lee &lt;emp@example.com&gt;~!"),
-            ("mgr", "Hello, mgr~!"),
+            ("emp", "Hello, Eva Lee &lt;emp@example.com&gt;!"),
+            ("mgr", "Hello, mgr!"),
         ):
             self.client.login(username=username, password="pw")
             self.assertContains(self.client.get(reverse("shifts:home")), expected)
+
+
+class QuarterProgressTests(TestCase):
+    def test_completed_and_required(self):
+        User = get_user_model()
+        team = Team.objects.create(name="A")
+        emps = [
+            Employee.objects.create(user=User.objects.create_user(f"u{i}", password="pw"), team=team)
+            for i in range(3)
+        ]
+        Employee.objects.create(
+            user=User.objects.create_user("lone", password="pw"),
+            team=Team.objects.create(name="B"),
+        )
+        now = timezone.make_aware(timezone.datetime(2025, 5, 15, 12))
+        # 7 shifts in Q2 2025: 2 done by u0, 1 upcoming for u0, 1 done by u1.
+        shifts = [
+            Shift.objects.create(
+                title=f"s{i}",
+                start=timezone.make_aware(timezone.datetime(2025, 4, 1 + i * 3)),
+                end=timezone.make_aware(timezone.datetime(2025, 4, 2 + i * 3)),
+            )
+            for i in range(7)
+        ]
+        shifts[5].start = timezone.make_aware(timezone.datetime(2025, 5, 20))
+        shifts[5].end = timezone.make_aware(timezone.datetime(2025, 5, 21))
+        shifts[5].save()
+        Shift.objects.create(  # different quarter, ignored
+            title="q1",
+            start=timezone.make_aware(timezone.datetime(2025, 3, 1)),
+            end=timezone.make_aware(timezone.datetime(2025, 3, 2)),
+        )
+        for shift, emp in ((0, 0), (1, 0), (5, 0), (2, 1)):
+            ShiftAssignment.objects.create(shift=shifts[shift], employee=emps[emp])
+        progress = quarter_progress(emps[0], now=now)
+        self.assertEqual(
+            progress,
+            {"quarter_label": "Q2 2025", "completed": 2, "required": 3, "remaining": 1},
+        )  # ceil(7 / 3) = 3
+
+    def test_no_team_returns_none(self):
+        emp = Employee.objects.create(
+            user=get_user_model().objects.create_user("x", password="pw")
+        )
+        self.assertIsNone(quarter_progress(emp))
+
+    def test_shown_on_employee_home(self):
+        team = Team.objects.create(name="A")
+        user = get_user_model().objects.create_user("emp", password="pw")
+        Employee.objects.create(user=user, team=team)
+        self.client.login(username="emp", password="pw")
+        self.assertContains(self.client.get(reverse("shifts:home")), "progress")
