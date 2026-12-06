@@ -35,9 +35,9 @@ def group_shifts_by_quarter(shifts):
 
 def available_shifts_for():
     """Upcoming shifts that no employee has picked yet."""
-    return Shift.objects.filter(end__gte=timezone.now(), assignments__isnull=True).order_by(
-        "start"
-    )
+    return Shift.objects.filter(
+        end__gte=timezone.now(), assignments__isnull=True
+    ).order_by("start")
 
 
 class ShiftManagerRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
@@ -52,7 +52,6 @@ class ShiftManagerRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
 
 class HomeView(LoginRequiredMixin, TemplateView):
     """Shift managers see their team and its weekly schedule; others get the shift list."""
-
 
     def is_shift_manager(self):
         return self.request.user.groups.filter(name=SHIFT_MANAGER_GROUP).exists()
@@ -73,13 +72,19 @@ class HomeView(LoginRequiredMixin, TemplateView):
             )
             context["progress"] = quarter_progress(employee)
             return context
-        employee = Employee.objects.filter(user=self.request.user).select_related("team").first()
+        employee = (
+            Employee.objects.filter(user=self.request.user)
+            .select_related("team")
+            .first()
+        )
         team = employee.team if employee else None
         week_start, week_end = current_week_bounds()
         context["quarters"] = group_shifts_by_quarter(
             Shift.objects.order_by("start").prefetch_related("assignments")
         )
-        context.update(team=team, week_start=week_start, week_end=week_end - timedelta(days=1))
+        context.update(
+            team=team, week_start=week_start, week_end=week_end - timedelta(days=1)
+        )
         if team is None:
             context.update(team_employees=[], shifts=[])
             return context
@@ -172,9 +177,11 @@ class ShiftPickView(LoginRequiredMixin, TemplateView):
             assigned_to_me = shift.assignments.filter(employee=employee).exists()
             messages.info(
                 request,
-                "You are already assigned to this shift."
-                if assigned_to_me
-                else "Another employee has already picked this shift.",
+                (
+                    "You are already assigned to this shift."
+                    if assigned_to_me
+                    else "Another employee has already picked this shift."
+                ),
             )
         else:
             messages.success(request, f"You picked {shift}.")

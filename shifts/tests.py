@@ -31,15 +31,18 @@ class HomeViewTests(TestCase):
         )
         week_start, _ = current_week_bounds()
         cls.this_week = Shift.objects.create(
-            title="This week", start=week_start + timedelta(hours=9),
+            title="This week",
+            start=week_start + timedelta(hours=9),
             end=week_start + timedelta(hours=17),
         )
         cls.next_week = Shift.objects.create(
-            title="Next week", start=week_start + timedelta(days=8),
+            title="Next week",
+            start=week_start + timedelta(days=8),
             end=week_start + timedelta(days=8, hours=8),
         )
         cls.other = Shift.objects.create(
-            title="Other team", start=week_start + timedelta(hours=9),
+            title="Other team",
+            start=week_start + timedelta(hours=9),
             end=week_start + timedelta(hours=17),
         )
         ShiftAssignment.objects.create(shift=cls.this_week, employee=cls.mate)
@@ -83,8 +86,12 @@ class GenerateShiftsTests(TestCase):
         )
 
     def post(self, **overrides):
-        data = {"template": self.template.pk, "year": 2025,
-                "start_quarter": 1, "quarter_count": 1}
+        data = {
+            "template": self.template.pk,
+            "year": 2025,
+            "start_quarter": 1,
+            "quarter_count": 1,
+        }
         data.update(overrides)
         return self.client.post(reverse("shifts:shift_generate"), data)
 
@@ -92,7 +99,8 @@ class GenerateShiftsTests(TestCase):
         self.client.login(username="plain", password="pw")
         self.assertRedirects(
             self.client.get(reverse("shifts:shift_generate")),
-            reverse("shifts:home"), fetch_redirect_response=False,
+            reverse("shifts:home"),
+            fetch_redirect_response=False,
         )
         self.post()
         self.assertEqual(Shift.objects.count(), 0)
@@ -221,14 +229,20 @@ class PickShiftTests(TestCase):
         )
         ShiftAssignment.objects.create(shift=self.open_shift, employee=other)
         with self.assertRaises(IntegrityError), transaction.atomic():
-            ShiftAssignment.objects.create(shift=self.open_shift, employee=self.employee)
+            ShiftAssignment.objects.create(
+                shift=self.open_shift, employee=self.employee
+            )
 
 
 class GreetingTests(TestCase):
     def test_greeting_on_both_homes(self):
         User = get_user_model()
         emp = User.objects.create_user(
-            "emp", email="emp@example.com", first_name="Eva", last_name="Lee", password="pw"
+            "emp",
+            email="emp@example.com",
+            first_name="Eva",
+            last_name="Lee",
+            password="pw",
         )
         Employee.objects.create(user=emp)
         mgr = User.objects.create_user("mgr", password="pw")
@@ -246,7 +260,9 @@ class QuarterProgressTests(TestCase):
         User = get_user_model()
         team = Team.objects.create(name="A")
         emps = [
-            Employee.objects.create(user=User.objects.create_user(f"u{i}", password="pw"), team=team)
+            Employee.objects.create(
+                user=User.objects.create_user(f"u{i}", password="pw"), team=team
+            )
             for i in range(3)
         ]
         Employee.objects.create(
