@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}My shifts{% endblock %}
+{% block content %}
+<h1>My shifts</h1>
+{% if shifts %}
+<table>
+  <tr><th>Shift</th><th>Location</th><th>Start</th><th>End</th></tr>
+  {% for shift in shifts %}
+  <tr>
+    <td><a href="{% url 'shifts:shift_detail' shift.pk %}">{{ shift.title }}</a></td>
+    <td>{{ shift.location }}</td>
+    <td>{{ shift.start|date:"D j M, H:i" }}</td>
+    <td>{{ shift.end|date:"D j M, H:i" }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>You have no upcoming shifts.</p>
+{% endif %}
+{% endblock %}
